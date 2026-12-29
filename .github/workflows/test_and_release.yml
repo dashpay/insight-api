@@ -163,6 +163,13 @@ jobs:
     runs-on: ubuntu-24.04
     needs: release-npm
     if: ${{ github.event_name == 'release' }}
+    # Docker Hub sign-in uses an OIDC connection: no Docker credential is stored.
+    # Docker matches the environment's name, case-sensitively, so keep it `release`.
+    # The connection ID is a variable of that environment and is not a secret.
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
 
@@ -183,10 +190,11 @@ jobs:
             ${{ runner.os }}-buildx-
 
       - name: Login to DockerHub
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: dashpay
+        env:
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
 
       - name: Set suffix to Docker tags
         uses: actions/github-script@v7
